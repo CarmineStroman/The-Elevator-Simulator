@@ -23,12 +23,13 @@ class Rectangle {
         context.fillStyle = this.color;
         context.fillRect(this.xpos, this.ypos, this.width, this.height);
     }
-};
+}
 
 class Text {
     constructor(text, weight=0, size, fonts, color, getLayout) {
         this.text = text;
         this.weight = weight;
+        this.size = size;
         this.fonts = fonts;
         this.color = color;
         this.getLayout = getLayout;
@@ -52,7 +53,7 @@ class Text {
             context.fillText(this.text, this.xpos, this.ypos);
         });
     }
-};
+}
 
 class Door {
     constructor(doorFrame, handles, windows) {
@@ -80,7 +81,7 @@ class Door {
             handle.draw(context);
         }
     }
-};
+}
 
 class Background {
     ground = null;
@@ -104,7 +105,7 @@ class Background {
     draw(context) {
         this.ground.draw(context);
     }
-};
+}
 
 class Building {
     buildingFrame = null;
@@ -173,7 +174,7 @@ class Building {
         this.buildingFrame.draw(context);
         this.door.draw(context);
     }
-};
+}
 
 class Menu {
     titleLine1 = null;
@@ -202,7 +203,7 @@ class Menu {
         this.titleLine1.draw(context);
         this.titleLine2.draw(context);
     }
-};
+}
 
 function resizeCanvas() {
     canvas.width = window.innerWidth;
