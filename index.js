@@ -45,13 +45,9 @@ class Text {
 
     draw(context) {
         const fontString = `${this.weight ? this.weight + " " : ""}${this.size}px ${this.fonts.join(", ")}`;
-    
-        // Ensure fonts load properly before drawing
-        document.fonts.load(fontString).then(() => {
-            context.font = fontString;
-            context.fillStyle = this.color;
-            context.fillText(this.text, this.xpos, this.ypos);
-        });
+        context.font = fontString;
+        context.fillStyle = this.color;
+        context.fillText(this.text, this.xpos, this.ypos);
     }
 }
 
@@ -354,7 +350,10 @@ function resizeCanvas() {
     }
 }
 
-function init() {
+async function init() {
+    // Load the font face once before drawing anything
+    await document.fonts.load('600 1em "Chakra Petch"');
+
     // Create background
     const background = new Background();
     background.build();
