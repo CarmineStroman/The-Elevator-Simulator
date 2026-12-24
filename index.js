@@ -345,7 +345,29 @@ async function init() {
     shapes.push(background, building, startMenu);
 
     window.addEventListener("resize", resizeCanvas);
-    resizeCanvas()
+    // TODO: Uncomment this after deleting the elevator demo
+    // TODO: resizeCanvas()
+
+    // Temporary elevator demo (DELETE LATER)
+    let opening = true;
+
+    function runElevatorLoop() {
+        building.elevator.doorOpenProgress += opening ? 0.01 : -0.01;
+
+        if (building.elevator.doorOpenProgress >= 1) {
+            building.elevator.doorOpenProgress = 1;
+            opening = false;
+        } else if (building.elevator.doorOpenProgress <= 0) {
+            building.elevator.doorOpenProgress = 0;
+            opening = true;
+            building.elevator.currentFloor = (building.elevator.currentFloor + 1) % building.elevator.elevatorWindows.length;
+        }
+
+        resizeCanvas();
+        requestAnimationFrame(runElevatorLoop);
+    }
+
+    runElevatorLoop();
 }
 
 init();
