@@ -113,6 +113,7 @@ class Building {
     roomWindows = [];
     elevatorWindows = [];
     elevator = null;
+    floorHeights = [];
     floors = 6;
     layer = 1;
 
@@ -163,16 +164,95 @@ class Building {
         handles.push(handle1, handle2);
         windows.push(window1, window2);
         this.door = new Door(doorFrame, handles, windows);
+
+        // Build floor windows
+        this.getFloorHeights(this.floors);
+        const windowsPerFloor = 4;
+        const totalWindows = this.floors * windowsPerFloor;
+
+        for (let i = 0; i < totalWindows; i++) {
+            // Ensure each floor has 3 room windows and 1 elevator window
+            const floor = Math.floor(i / windowsPerFloor) + 1;
+
+            // Delegate columns 0-2 for room windows, and column 3 for elevator windows
+            const col = i % windowsPerFloor;
+            const isElevator = col === 3;
+            const color = "yellow";
+
+            const window = new Rectangle(color, () => {
+                // Calculate the floor's allocated pixel height and window padding
+                const floorBandHeight = this.floorHeights[floor - 1] - this.floorHeights[floor];
+                const gapX = frame.width * 0.05;
+                const gapY = floorBandHeight * 0.2;
+
+                // Set small square windows for rooms to allocate for longer elevator window
+                const usableWidth = frame.width - gapX * (windowsPerFloor + 1);
+                const maxWinHeight = floorBandHeight - gapY * 2;
+                const roomSize = Math.min(maxWinHeight, (usableWidth / windowsPerFloor) * 0.85);
+                const elevatorWidth = usableWidth - roomSize * 3;
+
+                if (isElevator) {
+                    return {
+                        xpos: frame.xpos + gapX + 3 * (roomSize + gapX),
+                        ypos: this.floorHeights[floor] + gapY,
+                        width: elevatorWidth,
+                        height: maxWinHeight
+                    };
+                }
+                return {
+                    xpos: frame.xpos + gapX + col * (roomSize + gapX),
+                    ypos: this.floorHeights[floor] + (floorBandHeight - roomSize) / 2,
+                    width: roomSize,
+                    height: roomSize
+                };
+            });
+
+            if (isElevator) {
+                this.elevatorWindows.push(window);
+            } else {
+                this.roomWindows.push(window)
+            }
+        }
+    }
+
+    getFloorHeights(floorCount) {
+        this.floorHeights = [];
+
+        // Calculate the height of the building lobby
+        const lobbyTop = this.door.doorFrame.ypos;
+        const upperHeight = lobbyTop - this.buildingFrame.ypos;
+        this.floorHeights.push(lobbyTop);
+
+        // Calculate the height of the upper floors
+        const floorHeight = upperHeight / floorCount;
+        for (let i = 1; i <= floorCount; i++) {
+            this.floorHeights.push(lobbyTop - floorHeight * i);
+        }
     }
 
     resize() {
         this.buildingFrame.resize();
         this.door.resize();
+        this.getFloorHeights(this.floors);
+
+        for (const window of this.roomWindows) {
+            window.resize();
+        }
+        for (const window of this.elevatorWindows) {
+            window.resize();
+        }
     }
 
     draw(context) {
         this.buildingFrame.draw(context);
         this.door.draw(context);
+
+        for (const window of this.roomWindows) {
+            window.draw(context);
+        }
+        for (const window of this.elevatorWindows) {
+            window.draw(context);
+        }
     }
 }
 
