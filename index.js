@@ -55,6 +55,58 @@ class Text {
     }
 }
 
+class Elevator {
+    constructor(elevatorWindows) {
+        this.elevatorWindows = elevatorWindows;
+        this.currentFloor = 0;
+        // Indicate door closed with 0 and open with 1
+        this.doorOpenProgress = 0;
+
+        this.leftDoor = new Rectangle("#B8C0C8", () => {
+            const window = this.elevatorWindows[this.currentFloor];
+            const doorWidth = (window.width / 2) * (1 - this.doorOpenProgress);
+            return {
+                xpos: window.xpos,
+                ypos: window.ypos,
+                width: doorWidth,
+                height: window.height
+            };
+        });
+        this.rightDoor = new Rectangle("#B8C0C8", () => {
+            const window = this.elevatorWindows[this.currentFloor];
+            const doorWidth = (window.width / 2) * (1 - this.doorOpenProgress);
+            return {
+                xpos: window.xpos + window.width - doorWidth,
+                ypos: window.ypos,
+                width: doorWidth,
+                height: window.height
+            };
+        });
+        this.opening = new Rectangle("#4A5058", () => {
+            const window = this.elevatorWindows[this.currentFloor];
+            const openWidth = window.width * this.doorOpenProgress;
+            return {
+                xpos: window.xpos + (window.width - openWidth) / 2,
+                ypos: window.ypos,
+                width: openWidth,
+                height: window.height
+            };
+        });
+    }
+
+    resize() {
+        this.leftDoor.resize();
+        this.rightDoor.resize();
+        this.opening.resize();
+    }
+
+    draw(context) {
+        this.leftDoor.draw(context);
+        this.rightDoor.draw(context);
+        this.opening.draw(context);
+    }
+}
+
 class Door {
     constructor(doorFrame, handles, windows) {
         this.doorFrame = doorFrame;
@@ -115,7 +167,7 @@ class Building {
     elevator = null;
     floorHeights = [];
     floors = 6;
-    layer = 1;
+    layer = 2;
 
     build(ground) {
         this.buildingFrame = new Rectangle("#7B4D3A", () => ({
@@ -177,7 +229,7 @@ class Building {
             // Delegate columns 0-2 for room windows, and column 3 for elevator windows
             const col = i % windowsPerFloor;
             const isElevator = col === 3;
-            const color = "yellow";
+            const color = isElevator ? "#B8C0C8" : "yellow";
 
             const window = new Rectangle(color, () => {
                 // Calculate the floor's allocated pixel height and window padding
@@ -213,6 +265,9 @@ class Building {
                 this.roomWindows.push(window)
             }
         }
+
+        // Build elevator
+        this.elevator = new Elevator(this.elevatorWindows);
     }
 
     getFloorHeights(floorCount) {
@@ -241,6 +296,7 @@ class Building {
         for (const window of this.elevatorWindows) {
             window.resize();
         }
+        this.elevator.resize();
     }
 
     draw(context) {
@@ -253,12 +309,14 @@ class Building {
         for (const window of this.elevatorWindows) {
             window.draw(context);
         }
+        this.elevator.draw(context);
     }
 }
 
 class Menu {
     titleLine1 = null;
     titleLine2 = null;
+    layer = 3;
 
     build() {
         // Create title
