@@ -53,31 +53,11 @@ class Text {
 
 class Elevator {
     constructor(elevatorWindows) {
-        this.elevatorWindows = elevatorWindows;
-        this.currentFloor = 0;
         // Indicate door closed with 0 and open with 1
         this.doorOpenProgress = 0;
 
-        this.leftDoor = new Rectangle("#B8C0C8", () => {
-            const window = this.elevatorWindows[this.currentFloor];
-            const doorWidth = (window.width / 2) * (1 - this.doorOpenProgress);
-            return {
-                xpos: window.xpos,
-                ypos: window.ypos,
-                width: doorWidth,
-                height: window.height
-            };
-        });
-        this.rightDoor = new Rectangle("#B8C0C8", () => {
-            const window = this.elevatorWindows[this.currentFloor];
-            const doorWidth = (window.width / 2) * (1 - this.doorOpenProgress);
-            return {
-                xpos: window.xpos + window.width - doorWidth,
-                ypos: window.ypos,
-                width: doorWidth,
-                height: window.height
-            };
-        });
+        this.elevatorWindows = elevatorWindows;
+        this.currentFloor = 0;
         this.opening = new Rectangle("#4A5058", () => {
             const window = this.elevatorWindows[this.currentFloor];
             const openWidth = window.width * this.doorOpenProgress;
@@ -91,14 +71,10 @@ class Elevator {
     }
 
     resize() {
-        this.leftDoor.resize();
-        this.rightDoor.resize();
         this.opening.resize();
     }
 
     draw(context) {
-        this.leftDoor.draw(context);
-        this.rightDoor.draw(context);
         this.opening.draw(context);
     }
 }
