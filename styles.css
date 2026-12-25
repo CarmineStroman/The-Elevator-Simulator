@@ -58,6 +58,12 @@ h4.start-title {
     border-color 0.4s ease,
     box-shadow 0.4s ease;
 }
+.start-btn.exiting {
+  animation: exitBtn 0.8s forwards;
+}
+.start-title.exiting {
+  animation: exitTitle 0.8s forwards;
+}
 
 button:hover {
   cursor: pointer;
@@ -70,4 +76,31 @@ button:hover {
   box-shadow:
     0 0 28px rgba(255, 207, 64, 0.9),
     0 0 10px rgba(255, 247, 179, 0.8);
+}
+
+@keyframes exitBtn {
+  0% {
+    transform: translate(0, -50%);
+    animation-timing-function: ease-out; /* slow pull-back left */
+  }
+  70% {
+    transform: translate(-5vw, -50%);
+    animation-timing-function: ease-in; /* accelerates hard right */
+  }
+  100% {
+    transform: translate(100vw, -50%); /* shoots off-screen right */
+  }
+}
+@keyframes exitTitle {
+  0% {
+    transform: translateX(0);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    transform: translateX(5vw); /* wind-up right; remove this stop if you just want straight left */
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateX(-100vw); /* shoots off-screen left */
+  }
 }

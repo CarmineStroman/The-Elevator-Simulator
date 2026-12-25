@@ -1,4 +1,5 @@
 const canvas = document.getElementById("canvas");
+const startBtn = document.getElementById("start-btn");
 const width = (canvas.width = window.innerWidth);
 const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
@@ -273,14 +274,22 @@ function resizeCanvas() {
 async function init() {
     // Create background
     const background = new Background();
-    background.build();
-
-    // Create building
     const building = new Building();
+    background.build();
     building.build(background.ground);
-
     shapes.push(background, building);
+
     window.addEventListener("resize", resizeCanvas);
+    startBtn.addEventListener("click", () => {
+        const title = document.getElementsByClassName("start-title");
+
+        console.log("Game started!");
+        startBtn.classList.add("exiting");
+        for (const line of title) {
+            line.classList.add("exiting");
+        }
+    });
+
     // TODO: Uncomment this after deleting the elevator demo
     // TODO: resizeCanvas()
 
