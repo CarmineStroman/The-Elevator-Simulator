@@ -25,32 +25,6 @@ class Rectangle {
     }
 }
 
-class Text {
-    constructor(text, weight=0, size, fonts, color, getLayout) {
-        this.text = text;
-        this.weight = weight;
-        this.size = size;
-        this.fonts = fonts;
-        this.color = color;
-        this.getLayout = getLayout;
-        this.resize();
-    }
-
-    resize() {
-        const layout = this.getLayout();
-        this.size = layout.size;
-        this.xpos = layout.xpos;
-        this.ypos = layout.ypos;
-    }
-
-    draw(context) {
-        const fontString = `${this.weight ? this.weight + " " : ""}${this.size}px ${this.fonts.join(", ")}`;
-        context.font = fontString;
-        context.fillStyle = this.color;
-        context.fillText(this.text, this.xpos, this.ypos);
-    }
-}
-
 class Elevator {
     constructor(elevatorWindows) {
         // Indicate door closed with 0 and open with 1
@@ -285,36 +259,6 @@ class Building {
     }
 }
 
-class Menu {
-    titleLine1 = null;
-    titleLine2 = null;
-    layer = 3;
-
-    build() {
-        // Create title
-        this.titleLine1 = new Text("THE\n", 600, Math.round(canvas.height/32), ['Chakra Petch', "sans-serif"], "white", () => ({
-            size: Math.round(canvas.height / 32),
-            xpos: canvas.width / 16,
-            ypos: canvas.height / 9,
-        }));
-        this.titleLine2 = new Text("ELEVATOR SIMULATOR", 600, Math.round(canvas.height/12), ['Chakra Petch', "sans-serif"], "white", () => ({
-            size: Math.round(canvas.height / 12),
-            xpos: canvas.width / 16,
-            ypos: canvas.height / 5
-        }));
-    }
-
-    resize() {
-        this.titleLine1.resize();
-        this.titleLine2.resize();
-    }
-
-    draw(context) {
-        this.titleLine1.draw(context);
-        this.titleLine2.draw(context);
-    }
-}
-
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -327,9 +271,6 @@ function resizeCanvas() {
 }
 
 async function init() {
-    // Load the font face once before drawing anything
-    await document.fonts.load('600 1em "Chakra Petch"');
-
     // Create background
     const background = new Background();
     background.build();
@@ -338,12 +279,7 @@ async function init() {
     const building = new Building();
     building.build(background.ground);
 
-    // Create start menu
-    const startMenu = new Menu();
-    startMenu.build();
-
-    shapes.push(background, building, startMenu);
-
+    shapes.push(background, building);
     window.addEventListener("resize", resizeCanvas);
     // TODO: Uncomment this after deleting the elevator demo
     // TODO: resizeCanvas()

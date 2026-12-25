@@ -2,3 +2,36 @@ body {
   margin: 0;
   overflow: hidden;
 }
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scene {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+.start-menu {
+  color: white;
+  font-family: "Chakra Petch", sans-serif;
+  position: absolute;
+  top: 8vh;
+  left: 6vw;
+  max-width: 35vw;
+}
+.start-title {
+  margin: 0;
+  line-height: 1.2;
+}
+
+h1.start-title {
+  font-size: clamp(40px, min(7vw, 7vh), 84px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+h4.start-title {
+  font-size: clamp(12px, min(1.5vw, 3vh), 32px);
+  font-weight: 600;
+}
