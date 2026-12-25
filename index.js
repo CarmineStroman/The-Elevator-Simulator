@@ -10,30 +10,46 @@ class Camera {
     y = 0;
     zoom = 1;
     isZooming = false;
+    inSimView = false;
     zoomProgress = 0;
     startCam = null;
     endCam = null;
+    resolveZoom = null;
 
     startZoom(endCam) {
         this.startCam = { x: this.x, y: this.y, zoom: this.zoom };
         this.endCam = endCam;
         this.zoomProgress = 0;
         this.isZooming = true;
+
+        return new Promise((resolve) => {
+            this.resolveZoom = resolve;
+        })
+    }
+
+    lerp(start, end, t) {
+        return start + (end - start) * t;
     }
 
     update() {
         if (!this.isZooming)
             return;
 
-        this.zoomProgress = Math.min(this.zoomProgress + 0.005, 1);
-        const t = 1 - Math.pow(1 - this.zoomProgress, 2.5);
+        this.zoomProgress = Math.min(this.zoomProgress + 0.002, 1);
+        const t = 1 - Math.pow(1 - this.zoomProgress, 5);
 
-        this.x = lerp(this.startCam.x, this.endCam.x, t);
-        this.y = lerp(this.startCam.y, this.endCam.y, t);
-        this.zoom = lerp(this.startCam.zoom, this.endCam.zoom, t);
+        this.x = this.lerp(this.startCam.x, this.endCam.x, t);
+        this.y = this.lerp(this.startCam.y, this.endCam.y, t);
+        this.zoom = this.lerp(this.startCam.zoom, this.endCam.zoom, t);
 
-        if(this.zoomProgress === 1)
+        if(this.zoomProgress === 1) {
             this.isZooming = false;
+            if (this.resolveZoom) {
+                const resolve = this.resolveZoom;
+                this.resolveZoom = null;
+                resolve();
+            }
+        }
     }
 }
 
@@ -299,6 +315,16 @@ function resizeCanvas() {
     for (const shape of shapes) {
         shape.resize();
     }
+
+    if (camera.isZooming) {
+        camera.endCam = getSimCamera(building, background);
+    } else if (camera.inSimView) {
+        const target = getSimCamera(building, background);
+        camera.x = target.x;
+        camera.y = target.y;
+        camera.zoom = target.zoom;
+    }
+
     drawFrame(camera);
 }
 
@@ -316,8 +342,23 @@ function drawFrame(camera) {
     ctx.restore();
 }
 
-function lerp(start, end, t) {
-    return start + (end - start) * t;
+function getSimCamera(building, background) {
+    const frame = building.buildingFrame;
+    const ground = background.ground;
+    const elevator = building.elevatorWindows[0];
+
+    const topWorldY = frame.ypos - frame.height * 0.02;
+    const bottomWorldY = ground.ypos;
+    const leftWorldX = elevator.xpos - elevator.width * 0.6;
+
+    const viewHeight = bottomWorldY - topWorldY;
+    const targetZoom = canvas.height / viewHeight;
+
+    return {
+        x: -leftWorldX * targetZoom,
+        y: -topWorldY * targetZoom,
+        zoom: targetZoom
+    };
 }
 
 const camera = new Camera();
@@ -340,7 +381,7 @@ async function init() {
             line.classList.add("exiting");
         }
 
-        startBtn.addEventListener("animationend", () => {
+        startBtn.addEventListener("animationend", async () => {
             console.log("Exit animation done!");
 
             // Hide start menu overlay
@@ -349,24 +390,8 @@ async function init() {
                 line.style.display = "none";
             }
 
-            // Calculate destination camera
-            const frame = building.buildingFrame;
-            const ground = background.ground;
-            const elevator = building.elevatorWindows[0];
-
-            const topWorldY = frame.ypos - 10;
-            const bottomWorldY = ground.ypos;
-            const leftWorldX = elevator.xpos - 40;
-
-            const viewHeight = bottomWorldY - topWorldY;
-            const targetZoom = canvas.height / viewHeight;
-
-            const endCam = {
-                x: -leftWorldX * targetZoom,
-                y: -topWorldY * targetZoom,
-                zoom: targetZoom
-            };
-            setTimeout(() => camera.startZoom(endCam), 1000);
+            await camera.startZoom(getSimCamera(building, background));
+            console.log("Zoom finished!");
         }, {once: true});
     });
 
