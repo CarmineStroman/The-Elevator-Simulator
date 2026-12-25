@@ -308,6 +308,10 @@ class Building {
     }
 }
 
+const camera = new Camera();
+const background = new Background();
+const building = new Building();
+
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -361,12 +365,8 @@ function getSimCamera(building, background) {
     };
 }
 
-const camera = new Camera();
-
 async function init() {
     // Create background
-    const background = new Background();
-    const building = new Building();
     background.build();
     building.build(background.ground);
     shapes.push(background, building);
@@ -391,6 +391,7 @@ async function init() {
             }
 
             await camera.startZoom(getSimCamera(building, background));
+            camera.inSimView = true;
             console.log("Zoom finished!");
         }, {once: true});
     });
