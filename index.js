@@ -5,6 +5,38 @@ const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
 const shapes = [];
 
+class Camera {
+    x = 0;
+    y = 0;
+    zoom = 1;
+    isZooming = false;
+    zoomProgress = 0;
+    startCam = null;
+    endCam = null;
+
+    startZoom(endCam) {
+        this.startCam = { x: this.x, y: this.y, zoom: this.zoom };
+        this.endCam = endCam;
+        this.zoomProgress = 0;
+        this.isZooming = true;
+    }
+
+    update() {
+        if (!this.isZooming)
+            return;
+
+        this.zoomProgress = Math.min(this.zoomProgress + 0.005, 1);
+        const t = 1 - Math.pow(1 - this.zoomProgress, 2.5);
+
+        this.x = lerp(this.startCam.x, this.endCam.x, t);
+        this.y = lerp(this.startCam.y, this.endCam.y, t);
+        this.zoom = lerp(this.startCam.zoom, this.endCam.zoom, t);
+
+        if(this.zoomProgress === 1)
+            this.isZooming = false;
+    }
+}
+
 class Rectangle {
     constructor(color, getBounds) {
         this.color = color;
@@ -263,13 +295,32 @@ class Building {
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     for (const shape of shapes) {
         shape.resize();
+    }
+    drawFrame(camera);
+}
+
+function drawFrame(camera) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(camera.x, camera.y);
+    ctx.scale(camera.zoom, camera.zoom);
+
+    for (const shape of shapes) {
         shape.draw(ctx);
     }
+
+    ctx.restore();
 }
+
+function lerp(start, end, t) {
+    return start + (end - start) * t;
+}
+
+const camera = new Camera();
 
 async function init() {
     // Create background
@@ -279,15 +330,44 @@ async function init() {
     building.build(background.ground);
     shapes.push(background, building);
 
+    //ctx.save();
     window.addEventListener("resize", resizeCanvas);
     startBtn.addEventListener("click", () => {
         const title = document.getElementsByClassName("start-title");
 
-        console.log("Game started!");
         startBtn.classList.add("exiting");
         for (const line of title) {
             line.classList.add("exiting");
         }
+
+        startBtn.addEventListener("animationend", () => {
+            console.log("Exit animation done!");
+
+            // Hide start menu overlay
+            startBtn.style.display = "none";
+            for (const line of title) {
+                line.style.display = "none";
+            }
+
+            // Calculate destination camera
+            const frame = building.buildingFrame;
+            const ground = background.ground;
+            const elevator = building.elevatorWindows[0];
+
+            const topWorldY = frame.ypos - 10;
+            const bottomWorldY = ground.ypos;
+            const leftWorldX = elevator.xpos - 40;
+
+            const viewHeight = bottomWorldY - topWorldY;
+            const targetZoom = canvas.height / viewHeight;
+
+            const endCam = {
+                x: -leftWorldX * targetZoom,
+                y: -topWorldY * targetZoom,
+                zoom: targetZoom
+            };
+            setTimeout(() => camera.startZoom(endCam), 1000);
+        }, {once: true});
     });
 
     // TODO: Uncomment this after deleting the elevator demo
@@ -308,7 +388,9 @@ async function init() {
             building.elevator.currentFloor = (building.elevator.currentFloor + 1) % building.elevator.elevatorWindows.length;
         }
 
-        resizeCanvas();
+        building.elevator.resize();
+        camera.update();
+        drawFrame(camera);
         requestAnimationFrame(runElevatorLoop);
     }
 
