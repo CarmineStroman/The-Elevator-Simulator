@@ -385,10 +385,8 @@ async function init() {
             console.log("Exit animation done!");
 
             // Hide start menu overlay
-            startBtn.style.display = "none";
-            for (const line of title) {
-                line.style.display = "none";
-            }
+            const startMenu = document.getElementById("start-menu");
+            startMenu.style.display = "none";
 
             await camera.startZoom(getSimCamera(building, background));
             camera.inSimView = true;
