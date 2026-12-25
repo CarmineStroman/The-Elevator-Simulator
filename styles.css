@@ -29,6 +29,25 @@ canvas {
   margin: 0;
   line-height: 1.2;
 }
+.floor-btn {
+  font-family: "Chakra Petch", sans-serif;
+  position: absolute;
+  transform: translateY(-50%);
+  border: 1px dashed white;
+  border-radius: 100%;
+  background-color: transparent;
+  padding: 0.1em 0.5em;
+  color: white;
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease
+}
+
+#floor-buttons {
+  position: absolute;
+  display: none;
+  inset: 0;
+}
 
 h1.start-title {
   font-size: clamp(40px, min(7vw, 7vh), 84px);
@@ -76,6 +95,10 @@ button:hover {
   box-shadow:
     0 0 28px rgba(255, 207, 64, 0.9),
     0 0 10px rgba(255, 247, 179, 0.8);
+}
+.floor-btn:hover {
+  background-color: white;
+  color: black;
 }
 
 @keyframes exitBtn {

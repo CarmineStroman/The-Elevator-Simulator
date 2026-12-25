@@ -4,6 +4,7 @@ const width = (canvas.width = window.innerWidth);
 const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
 const shapes = [];
+const floorButtons = [];
 
 class Camera {
     x = 0;
@@ -327,6 +328,7 @@ function resizeCanvas() {
         camera.x = target.x;
         camera.y = target.y;
         camera.zoom = target.zoom;
+        positionFloorButtons(building, camera);
     }
 
     drawFrame(camera);
@@ -365,11 +367,50 @@ function getSimCamera(building, background) {
     };
 }
 
+function worldToScreen(worldX, worldY, camera) {
+    return {
+        x: worldX * camera.zoom + camera.x,
+        y: worldY * camera.zoom + camera.y
+    };
+}
+
+function createFloorButtons(building) {
+    const container = document.getElementById("floor-buttons");
+    container.innerHTML = "";
+    floorButtons.length = 0;
+
+    building.elevatorWindows.forEach((window, floor) => {
+        const btn = document.createElement("button");
+        btn.className = "floor-btn";
+        btn.textContent = floor + 1;
+
+        btn.addEventListener("click", () => {
+            console.log(`Requested floor ${floor + 1}`);
+        });
+
+        container.appendChild(btn);
+        floorButtons.push(btn);
+    });
+}
+
+function positionFloorButtons(building, camera) {
+    building.elevatorWindows.forEach((window, floor) => {
+        const btn = floorButtons[floor];
+        const worldX = window.xpos + window.width + window.width * 0.075;
+        const worldY = window.ypos + window.height / 2;
+        const screen = worldToScreen(worldX, worldY, camera);
+
+        btn.style.left = `${screen.x}px`;
+        btn.style.top = `${screen.y}px`;
+    });
+}
+
 async function init() {
     // Create background
     background.build();
     building.build(background.ground);
     shapes.push(background, building);
+    createFloorButtons(building);
 
     //ctx.save();
     window.addEventListener("resize", resizeCanvas);
@@ -390,12 +431,11 @@ async function init() {
 
             await camera.startZoom(getSimCamera(building, background));
             camera.inSimView = true;
-            console.log("Zoom finished!");
+            const floorButtonContainer = document.getElementById("floor-buttons");
+            floorButtonContainer.style.display = "block";
+            positionFloorButtons(building, camera);
         }, {once: true});
     });
-
-    // TODO: Uncomment this after deleting the elevator demo
-    // TODO: resizeCanvas()
 
     // Temporary elevator demo (DELETE LATER)
     let opening = true;
