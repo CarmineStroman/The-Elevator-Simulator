@@ -7,6 +7,7 @@ const shapes = [];
 const floorControls = [];
 const ElevatorState = Object.freeze({
     IDLE: "idle",
+    MOVING: "moving",
     OPENING: "opening",
     CLOSING: "closing",
 });
@@ -91,6 +92,12 @@ class Elevator {
         this.state = ElevatorState.IDLE;
         this.targetFloor = null;
         this.doorSpeed = 0.6;
+
+        // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
+        this.position = 0;
+        // Floors per second
+        this.moveSpeed = 1.5;
+
         this.opening = new Rectangle("#4A5058", () => {
             const window = this.elevatorWindows[this.currentFloor];
             const openWidth = window.width * this.doorOpenProgress;
@@ -104,34 +111,49 @@ class Elevator {
     }
 
     update(deltaTime) {
-        if (this.state === "idle") {
-            if (this.queue.length === 0)
+        switch (this.state) {
+            case ElevatorState.IDLE:
+                if (this.queue.length === 0)
                 return;
 
-            // Pull the oldest request off the front
-            const nextRequest = this.queue.shift();
-            this.targetFloor = nextRequest.floor;
-            this.currentFloor = this.targetFloor;
-            this.state = ElevatorState.OPENING;
-            return;
-        }
+                // Pull the oldest request off the front
+                const nextRequest = this.queue.shift();
+                this.targetFloor = nextRequest.floor;
 
-        if (this.state === "opening") {
-            this.doorOpenProgress += this.doorSpeed * deltaTime;
-            if (this.doorOpenProgress >= 1) {
-                this.state = ElevatorState.CLOSING;
-                this.doorOpenProgress = 1;
-            }
-            return;
-        }
-        if (this.state === "closing") {
-            this.doorOpenProgress -= this.doorSpeed * deltaTime;
-            if (this.doorOpenProgress <= 0) {
-                this.state = ElevatorState.IDLE;
-                this.doorOpenProgress = 0;
-                this.targetFloor = null;
-            }
-            return;
+                if (this.targetFloor === this.currentFloor)
+                    this.state = ElevatorState.OPENING;
+                else
+                    this.state = ElevatorState.MOVING;
+                return;
+            case ElevatorState.MOVING:
+                const distance = this.targetFloor - this.position;
+                const step = this.moveSpeed * deltaTime;
+
+                // Check if the elevator overshoots the distance
+                if (Math.abs(distance) <= step) {
+                    this.position = this.targetFloor;
+                    this.currentFloor = this.targetFloor;
+                    this.state = ElevatorState.OPENING;
+                } else {
+                    // Step elevator either forward or backward toward the target
+                    this.position += Math.sign(distance) * step;
+                }
+                return;
+            case ElevatorState.OPENING:
+                this.doorOpenProgress += this.doorSpeed * deltaTime;
+                if (this.doorOpenProgress >= 1) {
+                    this.state = ElevatorState.CLOSING;
+                    this.doorOpenProgress = 1;
+                }
+                return;
+            case ElevatorState.CLOSING:
+                this.doorOpenProgress -= this.doorSpeed * deltaTime;
+                if (this.doorOpenProgress <= 0) {
+                    this.state = ElevatorState.IDLE;
+                    this.doorOpenProgress = 0;
+                    this.targetFloor = null;
+                }
+                return;
         }
     }
 
