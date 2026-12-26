@@ -451,7 +451,7 @@ function createFloorButtons(building) {
 function positionFloorButtons(building, camera) {
     building.elevatorWindows.forEach((window, floor) => {
         const control = floorControls[floor];
-        const worldX = window.xpos + window.width + window.width * 0.075;
+        const worldX = window.xpos + window.width + window.width * 0.35;
         const worldY = window.ypos + window.height / 2;
         const screen = worldToScreen(worldX, worldY, camera);
 
