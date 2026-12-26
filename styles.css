@@ -76,6 +76,7 @@ canvas {
 }
 .timeline-track {
   position: absolute;
+  right: clamp(48px, 6vw, 96px);
   width: 2px;
   background: rgba(255, 255, 255, 0.35);
   transform: translateX(-50%);

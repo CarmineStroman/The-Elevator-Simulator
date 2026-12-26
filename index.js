@@ -561,12 +561,10 @@ function positionTimeline(building, camera) {
     const lastWindow = windows[windows.length - 1];
 
     // Offset timeline right enough to clear the floor buttons
-    const worldX = firstWindow.xpos + firstWindow.width + firstWindow.width * 2.2;
-    const bottomScreen = worldToScreen(worldX, firstWindow.ypos + firstWindow.height / 2, camera);
-    const topScreen = worldToScreen(worldX, lastWindow.ypos + lastWindow.height / 2, camera);
+    const bottomScreen = worldToScreen(0, firstWindow.ypos + firstWindow.height / 2, camera);
+    const topScreen = worldToScreen(0, lastWindow.ypos + lastWindow.height / 2, camera);
 
     const track = document.getElementById("timeline-track");
-    track.style.left = `${bottomScreen.x}px`;
     track.style.top = `${topScreen.y}px`;
     track.style.height = `${bottomScreen.y - topScreen.y}px`;
 }
