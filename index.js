@@ -10,6 +10,7 @@ const ElevatorState = Object.freeze({
     IDLE: "idle",
     MOVING: "moving",
     OPENING: "opening",
+    HOLDING: "holding",
     CLOSING: "closing",
 });
 
@@ -92,12 +93,14 @@ class Elevator {
         this.currentFloor = 0;
         this.state = ElevatorState.IDLE;
         this.targetFloor = null;
-        this.doorSpeed = 0.6;
+        this.doorSpeed = 1.2;
+        this.holdDuration = 1.5;
+        this.holdTimer = 0;
 
         // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
         this.position = 0;
         // Floors per second
-        this.moveSpeed = 1.5;
+        this.moveSpeed = 0.5;
 
         this.opening = new Rectangle("#4A5058", () => {
             const window = this.elevatorWindows[this.currentFloor];
@@ -143,9 +146,15 @@ class Elevator {
             case ElevatorState.OPENING:
                 this.doorOpenProgress += this.doorSpeed * deltaTime;
                 if (this.doorOpenProgress >= 1) {
-                    this.state = ElevatorState.CLOSING;
+                    this.holdTimer = 0;
+                    this.state = ElevatorState.HOLDING;
                     this.doorOpenProgress = 1;
                 }
+                return;
+            case ElevatorState.HOLDING:
+                this.holdTimer += deltaTime;
+                if (this.holdTimer >= this.holdDuration)
+                    this.state = ElevatorState.CLOSING;
                 return;
             case ElevatorState.CLOSING:
                 this.doorOpenProgress -= this.doorSpeed * deltaTime;
