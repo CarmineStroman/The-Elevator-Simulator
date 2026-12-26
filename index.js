@@ -36,8 +36,8 @@ class Camera {
         if (!this.isZooming)
             return;
 
-        this.zoomProgress = Math.min(this.zoomProgress + 0.002, 1);
-        const t = 1 - Math.pow(1 - this.zoomProgress, 5);
+        this.zoomProgress = Math.min(this.zoomProgress + 0.005, 1);
+        const t = 1 - Math.pow(1 - this.zoomProgress, 3.5);
 
         this.x = this.lerp(this.startCam.x, this.endCam.x, t);
         this.y = this.lerp(this.startCam.y, this.endCam.y, t);
@@ -412,7 +412,6 @@ async function init() {
     shapes.push(background, building);
     createFloorButtons(building);
 
-    //ctx.save();
     window.addEventListener("resize", resizeCanvas);
     startBtn.addEventListener("click", () => {
         const title = document.getElementsByClassName("start-title");
@@ -432,7 +431,7 @@ async function init() {
             await camera.startZoom(getSimCamera(building, background));
             camera.inSimView = true;
             const floorButtonContainer = document.getElementById("floor-buttons");
-            floorButtonContainer.style.display = "block";
+            floorButtonContainer.style.opacity = 1;
             positionFloorButtons(building, camera);
         }, {once: true});
     });
