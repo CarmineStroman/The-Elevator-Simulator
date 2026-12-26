@@ -14,6 +14,7 @@ const ElevatorState = Object.freeze({
     CLOSING: "closing",
 });
 let lastQueueKey = null;
+let pendingRequest = null;
 
 class Camera {
     x = 0;
@@ -98,6 +99,7 @@ class Elevator {
         this.holdDuration = 1.5;
         this.holdTimer = 0;
         this.targetDirection = null;
+        this.pendingDestination = null;
 
         // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
         this.position = 0;
@@ -126,6 +128,7 @@ class Elevator {
                 const nextRequest = this.queue.shift();
                 this.targetFloor = nextRequest.floor;
                 this.targetDirection = nextRequest.direction;
+                this.pendingDestination = nextRequest.destination;
 
                 if (this.targetFloor === this.currentFloor)
                     this.state = ElevatorState.OPENING;
@@ -162,17 +165,25 @@ class Elevator {
             case ElevatorState.CLOSING:
                 this.doorOpenProgress -= this.doorSpeed * deltaTime;
                 if (this.doorOpenProgress <= 0) {
-                    this.state = ElevatorState.IDLE;
                     this.doorOpenProgress = 0;
-                    this.targetFloor = null;
-                    this.targetDirection = null;
+
+                    if (this.pendingDestination !== null && this.pendingDestination !== this.currentFloor) {
+                        this.targetFloor = this.pendingDestination;
+                        this.pendingDestination = null;
+                        this.state = ElevatorState.MOVING;
+                    } else {
+                        this.state = ElevatorState.IDLE;
+                        this.targetFloor = null;
+                        this.targetDirection = null;
+                        this.pendingDestination = null;
+                    }
                 }
                 return;
         }
     }
 
-    addRequest(floor, direction) {
-        this.queue.push({ floor, direction });
+    addRequest(floor, direction, destination) {
+        this.queue.push({ floor, direction, destination });
         console.log("Queue:", this.queue);
     }
 
@@ -468,6 +479,21 @@ function closeAllPopups() {
     }
 }
 
+function openElevatorPanel(floor) {
+    const panel = document.getElementById("elevator-panel");
+    const badge = document.getElementById("panel-floor-badge");
+    badge.textContent = `FLOOR ${floor + 1}`;
+    panel.classList.add("visible");
+    panel.setAttribute("aria-hidden", false);
+}
+
+function closeElevatorPanel() {
+    const panel = document.getElementById("elevator-panel");
+    panel.classList.remove("visible");
+    panel.setAttribute("aria-hidden", "true");
+    pendingRequest = null;
+}
+
 function createDirectionButton(floor, direction) {
     const isUp = direction === "up"
     const btn = document.createElement("button");
@@ -514,8 +540,9 @@ function createFloorButtons(building) {
         if (directionBtn) {
             const floor = Number(directionBtn.dataset.floor);
             const direction = directionBtn.dataset.direction;
-            building.elevator.addRequest(floor, direction);
+            pendingRequest = { floor, direction };
             closeAllPopups();
+            openElevatorPanel(floor);
             return;
         }
 
@@ -715,6 +742,32 @@ async function init() {
 
             document.getElementById("queue-display").classList.add("visible");
         }, {once: true});
+    });
+
+    const elevatorPanel = document.getElementById("elevator-panel");
+    elevatorPanel.addEventListener("click", (event) => {
+        const btn = event.target.closest(".panel-btn");
+        if (!btn)
+            return;
+
+        if (btn.dataset.action === "alarm") {
+            btn.classList.toggle("flashing");
+            return;
+        }
+
+        const destinationFloor = Number(btn.dataset.floor);
+        if (pendingRequest) {
+            building.elevator.addRequest(
+                pendingRequest.floor,
+                pendingRequest.direction,
+                destinationFloor
+            );
+        }
+        closeElevatorPanel();
+    });
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest("#elevator-panel") && !event.target.closest(".direction-btn"))
+            closeElevatorPanel();
     });
 
     requestAnimationFrame(simLoop);

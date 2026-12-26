@@ -137,6 +137,30 @@ canvas {
   font-size: clamp(11px, min(1.3vw, 1.7vh), 16px);
   font-weight: 600;
 }
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 4.2em);
+  grid-auto-rows: 4.2em;
+  gap: 1em 1.1em;
+  align-items: center;
+  justify-items: center;
+}
+.panel-btn {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 0.14em solid #cfd6dd;
+  background: #1d2126;
+  color: #f4f7fa;
+  font-family: inherit;
+  font-size: 1.25em;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
 
 #floor-buttons {
   position: absolute;
@@ -175,6 +199,47 @@ canvas {
 #current-display {
   display: flex;
   align-items: center;
+}
+#elevator-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  z-index: 20;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(6px, min(2vw, 2.8vh), 22px);
+  padding: 1.4em 1.2em;
+  border-radius: 0.9em;
+  border: 0.12em solid #b8c0c8;
+  background: linear-gradient(165deg, #242930 0%, #14171b 100%);
+  box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.panel-alarm-btn {
+  background: #a81c1c;
+  border-color: #ff7b7b;
+  color: #fff5f5;
+  font-size: 0.68em;
+  letter-spacing: 0.06em;
+}
+.panel-floor-badge {
+  width: 100%;
+  height: 2.8em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.35em;
+  border: 0.1em solid #4c5560;
+  background: #0d1013;
+  color: #ffcf40;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 h1.start-title {
@@ -222,6 +287,11 @@ h4.start-title {
 #queue-display.visible {
   opacity: 1;
 }
+#elevator-panel.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
 .direction-popup.open {
   opacity: 1;
   pointer-events: auto;
@@ -243,6 +313,9 @@ h4.start-title {
   color: #ffcf40;
   border-color: rgba(255, 207, 64, 0.65);
   background: rgba(255, 207, 64, 0.12);
+}
+.panel-alarm-btn.flashing {
+  animation: alarm-flash 1s ease-in-out infinite;
 }
 
 button:hover {
@@ -269,6 +342,20 @@ button:hover {
 .direction-btn:hover {
   background-color: white;
   color: black;
+}
+.panel-btn:hover {
+  border-color: #ffcf40;
+  color: #ffcf40;
+  box-shadow: 0 0 0.7em rgba(255, 207, 64, 0.45)
+}
+.panel-btn:active {
+  transform: scale(0.94);
+}
+.panel-alarm-btn:hover {
+  background: #c92424;
+  border-color: #ffd0d0;
+  color: #ffffff;
+  box-shadow: 0 0 0.8em rgba(255, 68, 68, 0.6);
 }
 
 .direction-btn[data-direction="up"] {
@@ -329,5 +416,17 @@ button:hover {
     box-shadow:
       0 0 42px rgba(255, 207, 64, 1),
       0 0 18px rgba(255, 247, 179, 0.95);
+  }
+}
+@keyframes alarm-flash {
+  0%, 100% {
+    background: #a81c1c;
+    border-color: #ff7b7b;
+    box-shadow: none;
+  }
+  50% {
+    background: #ff2e2e;
+    border-color: #ffffff;
+    box-shadow: 0 0 1.4em rgba(255, 46, 46, 0.95);
   }
 }
