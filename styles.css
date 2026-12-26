@@ -32,8 +32,6 @@ canvas {
 }
 .floor-btn {
   font-family: "Chakra Petch", sans-serif;
-  position: absolute;
-  transform: translateY(-50%);
   border: 1px dashed white;
   border-radius: 100%;
   background-color: transparent;
@@ -45,14 +43,43 @@ canvas {
     background-color 0.4s ease,
     color 0.4s ease
 }
+.floor-control {
+  position: absolute;
+  transform: translateY(-50%);
+}
+.direction-btn {
+  font-family: "Chakra Petch", sans-serif;
+  background-color: transparent;
+  color: white;
+  border: 1px solid white;
+  border-radius: 4px;
+  padding: 0.35em 0.65em; /*0.5vw 0.5vh;*/
+  font-size: clamp(10px, min(1.4vw, 1.8vh), 20px);/*1rem; clamp(16px, min(2.2vw, 3.5vh), 32px);*/
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.direction-popup {
+  position: absolute;
+  left: calc(100% + 16px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 1.6vh, 8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
 
 #floor-buttons {
   position: absolute;
   opacity: 0;
   inset: 0;
   pointer-events: none;
-  transition:
-    opacity 0.8s ease;
+  transition: opacity 0.8s ease;
 }
 
 h1.start-title {
@@ -90,6 +117,14 @@ h4.start-title {
 .start-title.exiting {
   animation: exitTitle 0.8s forwards;
 }
+#floor-buttons.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.direction-popup.open {
+  opacity: 1;
+  pointer-events: auto;
+}
 
 button:hover {
   cursor: pointer;
@@ -108,9 +143,32 @@ button:hover {
   transform: translateY(-50%) scale(1.1);
   animation: btnPulse 1.4s ease-in-out 0.4s infinite;
 }
-
 .floor-btn:hover {
   background-color: white;
+  color: black;
+}
+.direction-btn:hover {
+  background-color: white;
+  color: black;
+}
+
+.direction-btn[data-direction="up"] {
+  color: #4ade80;
+  border-color: #4ade80;
+}
+
+.direction-btn[data-direction="up"]:hover {
+  background-color: #4ade80;
+  color: black;
+}
+
+.direction-btn[data-direction="down"] {
+  color: #f87171;
+  border-color: #f87171;
+}
+
+.direction-btn[data-direction="down"]:hover {
+  background-color: #f87171;
   color: black;
 }
 

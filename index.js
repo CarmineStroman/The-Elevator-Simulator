@@ -4,7 +4,7 @@ const width = (canvas.width = window.innerWidth);
 const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
 const shapes = [];
-const floorButtons = [];
+const floorControls = [];
 
 class Camera {
     x = 0;
@@ -141,7 +141,7 @@ class Background {
         this.ground = new Rectangle("green", () => ({
             xpos: 0,
             ypos: canvas.height - canvas.height / 16,
-            width: canvas.width,
+            width: canvas.width + canvas.width / 2,
             height: canvas.height / 16
         }));
     }
@@ -374,34 +374,89 @@ function worldToScreen(worldX, worldY, camera) {
     };
 }
 
+function closeAllPopups() {
+    for (const control of floorControls) {
+        control.querySelector(".direction-popup").classList.remove("open");
+    }
+}
+
+function createDirectionButton(floor, direction) {
+    const isUp = direction === "up"
+    const btn = document.createElement("button");
+    btn.className = "direction-btn";
+    btn.textContent = isUp ? "▲" : "▼";
+    btn.dataset.floor = floor;
+    btn.dataset.direction = direction;
+    btn.setAttribute("aria-label",  `Call elevator ${direction} from floor ${floor + 1}`);
+    return btn;
+}
+
 function createFloorButtons(building) {
     const container = document.getElementById("floor-buttons");
     container.innerHTML = "";
-    floorButtons.length = 0;
+    floorControls.length = 0;
 
-    building.elevatorWindows.forEach((window, floor) => {
-        const btn = document.createElement("button");
-        btn.className = "floor-btn";
-        btn.textContent = floor + 1;
+    const lastFloor = building.elevatorWindows.length - 1;
 
-        btn.addEventListener("click", () => {
-            console.log(`Requested floor ${floor + 1}`);
-        });
+    building.elevatorWindows.forEach((_, floor) => {
+        const control = document.createElement("div");
+        control.className = "floor-control";
 
-        container.appendChild(btn);
-        floorButtons.push(btn);
+        const floorBtn = document.createElement("button");
+        floorBtn.className = "floor-btn";
+        floorBtn.textContent = floor + 1;
+        floorBtn.dataset.floor = floor;
+
+        const popup = document.createElement("div");
+        popup.className = "direction-popup";
+
+        if (floor < lastFloor)
+            popup.appendChild(createDirectionButton(floor, "up"));
+        if (floor > 0) {
+            popup.appendChild(createDirectionButton(floor, "down"));
+        }
+        control.append(floorBtn, popup);
+        container.appendChild(control);
+        floorControls.push(control);
+    });
+
+    // Single delegated listener for all flor and direction buttons
+    container.addEventListener("click", (event) => {
+        const directionBtn = event.target.closest(".direction-btn");
+        if (directionBtn) {
+            const floor = Number(directionBtn.dataset.floor);
+            const direction = directionBtn.dataset.direction;
+            console.log(`Floor ${floor + 1}: ${direction.toUpperCase()}`);
+            closeAllPopups();
+            return;
+        }
+
+        const floorBtn = event.target.closest(".floor-btn");
+        if (floorBtn) {
+            const popup = floorBtn.closest(".floor-control").querySelector(".direction-popup");
+            const isOpen = popup.classList.contains("open");
+            closeAllPopups();
+            if (!isOpen)
+                popup.classList.add("open");
+        }
+    });
+
+    // Close popup when clickingoutside of floor button
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest(".floor-control"))
+            closeAllPopups();
     });
 }
 
 function positionFloorButtons(building, camera) {
     building.elevatorWindows.forEach((window, floor) => {
-        const btn = floorButtons[floor];
+        const control = floorControls[floor];
         const worldX = window.xpos + window.width + window.width * 0.075;
         const worldY = window.ypos + window.height / 2;
         const screen = worldToScreen(worldX, worldY, camera);
 
-        btn.style.left = `${screen.x}px`;
-        btn.style.top = `${screen.y}px`;
+        control.style.left = `${screen.x}px`;
+        control.style.top = `${screen.y}px`;
     });
 }
 
@@ -431,7 +486,7 @@ async function init() {
             await camera.startZoom(getSimCamera(building, background));
             camera.inSimView = true;
             const floorButtonContainer = document.getElementById("floor-buttons");
-            floorButtonContainer.style.opacity = 1;
+            floorButtonContainer.classList.add("visible");
             positionFloorButtons(building, camera);
         }, {once: true});
     });
