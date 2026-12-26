@@ -100,6 +100,7 @@ class Elevator {
         this.holdTimer = 0;
         this.targetDirection = null;
         this.pendingDestination = null;
+        this.activeRequest = null;
 
         // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
         this.position = 0;
@@ -126,6 +127,7 @@ class Elevator {
 
                 // Pull the oldest request off the front
                 const nextRequest = this.queue.shift();
+                this.activeRequest = nextRequest;
                 this.targetFloor = nextRequest.floor;
                 this.targetDirection = nextRequest.direction;
                 this.pendingDestination = nextRequest.destination;
@@ -168,11 +170,13 @@ class Elevator {
                     this.doorOpenProgress = 0;
 
                     if (this.pendingDestination !== null && this.pendingDestination !== this.currentFloor) {
+                        this.targetDirection = this.pendingDestination > this.currentFloor ? "up" : "down";
                         this.targetFloor = this.pendingDestination;
                         this.pendingDestination = null;
                         this.state = ElevatorState.MOVING;
                     } else {
                         this.state = ElevatorState.IDLE;
+                        this.activeRequest = null;
                         this.targetFloor = null;
                         this.targetDirection = null;
                         this.pendingDestination = null;
@@ -182,9 +186,34 @@ class Elevator {
         }
     }
 
-    addRequest(floor, direction, destination) {
-        this.queue.push({ floor, direction, destination });
-        console.log("Queue:", this.queue);
+    addRequest(floor, direction, destination=null) {
+        const request = { floor, direction, destination };
+        this.queue.push(request);
+        return request;
+    }
+
+    setDestination(request, destination) {
+        if (this.activeRequest === request && this.state !== ElevatorState.IDLE) {
+            this.pendingDestination = destination;
+            return;
+        }
+
+        // Check if elevator is still waiting for the queue
+        if (this.queue.includes(request)) {
+            request.destination = destination;
+            return;
+        }
+
+        // Begin new trip
+        let direction;
+        if (destination > this.currentFloor) {
+            direction = "up";
+        } else if (destination < this.currentFloor) {
+            direction = "down";
+        } else {
+            direction = request.direction;
+        }
+        this.addRequest(destination, direction, null);
     }
 
     resize() {
@@ -540,7 +569,7 @@ function createFloorButtons(building) {
         if (directionBtn) {
             const floor = Number(directionBtn.dataset.floor);
             const direction = directionBtn.dataset.direction;
-            pendingRequest = { floor, direction };
+            pendingRequest = building.elevator.addRequest(floor, direction);
             closeAllPopups();
             openElevatorPanel(floor);
             return;
@@ -757,11 +786,7 @@ async function init() {
 
         const destinationFloor = Number(btn.dataset.floor);
         if (pendingRequest) {
-            building.elevator.addRequest(
-                pendingRequest.floor,
-                pendingRequest.direction,
-                destinationFloor
-            );
+            building.elevator.setDestination(pendingRequest, destinationFloor);
         }
         closeElevatorPanel();
     });
