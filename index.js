@@ -382,6 +382,11 @@ class Building {
         }
         for (const window of this.elevatorWindows) {
             window.draw(context);
+
+            // Draw center door seam
+            const seamWidth = window.width * 0.01;
+            context.fillStyle = "black";
+            context.fillRect(window.xpos + (window.width - seamWidth) / 2, window.ypos, seamWidth,  window.height);
         }
         this.elevator.draw(context);
     }
