@@ -107,6 +107,36 @@ canvas {
   height: 2px;
   background: rgba(255, 255, 255, 0.5);
 }
+.queue-label {
+  font-size: clamp(10px, min(1.1vw, 1.5vh), 13px);
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.6);
+}
+.queue-divider {
+  width: 1px;
+  height: clamp(12px, 1.8vh, 18px);
+  background: rgba(255, 255, 255, 0.25);
+}
+.queue-list {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.8vw, 10px);
+}
+.queue-empty {
+  font-size: clamp(11px, min(1.2vw, 1.6vh), 15px);
+  color: rgba(255, 255, 255, 0.45);
+}
+.queue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15em 0.55em;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  font-size: clamp(11px, min(1.3vw, 1.7vh), 16px);
+  font-weight: 600;
+}
 
 #floor-buttons {
   position: absolute;
@@ -122,6 +152,29 @@ canvas {
   opacity: 0;
   font-family: "Chakra Petch", sans-serif;
   transition: opacity 0.8s ease;
+}
+#queue-display {
+  position: absolute;
+  top: clamp(12px, 2.5vh, 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 14px);
+  padding: clamp(6px, 0.9vh, 10px) clamp(14px, 1.8vw, 22px);
+  background: rgba(15, 18, 22, 0.75);
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  font-family: "Chakra Petch", sans-serif;
+  color: white;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.8s ease;
+}
+#current-display {
+  display: flex;
+  align-items: center;
 }
 
 h1.start-title {
@@ -166,6 +219,9 @@ h4.start-title {
 #timeline.visible {
   opacity: 1;
 }
+#queue-display.visible {
+  opacity: 1;
+}
 .direction-popup.open {
   opacity: 1;
   pointer-events: auto;
@@ -176,6 +232,17 @@ h4.start-title {
 }
 .timeline-tick.is-queued {
   color: #4ade80;
+}
+.queue-arrow.up {
+  color: #4ade80;
+}
+.queue-arrow.down {
+  color: #f87171;
+}
+.queue-chip.is-current {
+  color: #ffcf40;
+  border-color: rgba(255, 207, 64, 0.65);
+  background: rgba(255, 207, 64, 0.12);
 }
 
 button:hover {

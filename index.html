@@ -15,7 +15,7 @@
             <canvas id="canvas">
                 <p>Display of elevator simulator building interface.</p>
             </canvas>
-            <div class="start-menu" id="start-menu">
+            <div id="start-menu" class="start-menu">
                 <div class="start-title-group">
                     <h4 class="start-title">THE</h4>
                     <h1 class="start-title">ELEVATOR SIMULATOR</h1>
@@ -24,8 +24,19 @@
             </div>
             <div id="floor-buttons"></div>
             <div id="timeline">
-                <div class="timeline-track" id="timeline-track">
-                    <div class="timeline-marker" id="timeline-marker"></div>
+                <div id="timeline-track" class="timeline-track">
+                    <div id="timeline-marker" class="timeline-marker"></div>
+                </div>
+            </div>
+            <div id="queue-display">
+                <span class="queue-label">CURRENT</span>
+                <div id="current-display">
+                    <span class="queue-empty">IDLE</span>
+                </div>
+                <span class="queue-divider"></span>
+                <span class="queue-label">QUEUE</span>
+                <div id="queue-list" class="queue-list">
+                    <span class="queue-empty">NO REQUESTS</span>
                 </div>
             </div>
         </div>

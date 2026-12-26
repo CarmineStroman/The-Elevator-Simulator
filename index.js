@@ -13,6 +13,7 @@ const ElevatorState = Object.freeze({
     HOLDING: "holding",
     CLOSING: "closing",
 });
+let lastQueueKey = null;
 
 class Camera {
     x = 0;
@@ -96,6 +97,7 @@ class Elevator {
         this.doorSpeed = 1.2;
         this.holdDuration = 1.5;
         this.holdTimer = 0;
+        this.targetDirection = null;
 
         // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
         this.position = 0;
@@ -123,6 +125,7 @@ class Elevator {
                 // Pull the oldest request off the front
                 const nextRequest = this.queue.shift();
                 this.targetFloor = nextRequest.floor;
+                this.targetDirection = nextRequest.direction;
 
                 if (this.targetFloor === this.currentFloor)
                     this.state = ElevatorState.OPENING;
@@ -162,6 +165,7 @@ class Elevator {
                     this.state = ElevatorState.IDLE;
                     this.doorOpenProgress = 0;
                     this.targetFloor = null;
+                    this.targetDirection = null;
                 }
                 return;
         }
@@ -597,12 +601,78 @@ function updateTimeline(elevator) {
     });
 }
 
+function updateQueueDisplay(elevator) {
+    // Adjust number of displayed requests queued based on window size
+    const maxVisible = window.innerWidth < 1050 ? 3 : 10;
+
+    const currentKey = elevator.targetFloor === null
+        ? "idle"
+        : `${elevator.targetFloor}:${elevator.targetDirection}`;
+    const queueKey = elevator.queue.map((req) => `${req.floor}:${req.direction}`).join(",");
+    const combinedKey = `${maxVisible}|${currentKey}|${queueKey}`;
+
+    if (combinedKey === lastQueueKey)
+        return;
+    lastQueueKey = combinedKey;
+
+    const current = document.getElementById("current-display");
+    current.innerHTML = "";
+
+    if (elevator.targetFloor === null) {
+        const idle = document.createElement("span");
+        idle.className = "queue-empty";
+        idle.textContent = "IDLE";
+        current.appendChild(idle);
+    } else {
+        const chip = document.createElement("span");
+        chip.className = "queue-chip is-current";
+
+        const floorText = document.createElement("span");
+        floorText.textContent = elevator.targetFloor + 1;
+
+        const arrow = document.createElement("span");
+        arrow.className = `queue-arrow ${elevator.targetDirection}`;
+        arrow.textContent = elevator.targetDirection === "up" ? "▲" : "▼";
+
+        chip.append(floorText, arrow);
+        current.appendChild(chip);
+    }
+
+    const list = document.getElementById("queue-list");
+    list.innerHTML = "";
+
+    if (elevator.queue.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "queue-empty";
+        empty.textContent = "NO REQUESTS";
+        list.appendChild(empty);
+        return;
+    }
+
+    const visibleRequests = elevator.queue.slice(0, maxVisible);
+    for (const req of visibleRequests) {
+        const chip = document.createElement("span");
+        chip.className = "queue-chip";
+
+        const floorText = document.createElement("span");
+        floorText.textContent = req.floor + 1;
+
+        const arrow = document.createElement("span");
+        arrow.className = `queue-arrow ${req.direction}`;
+        arrow.textContent = req.direction === "up" ? "▲" : "▼";
+
+        chip.append(floorText, arrow);
+        list.appendChild(chip);
+    }
+}
+
 function simLoop(now, lastTime=now) {
     const rawDelta = (now - lastTime) / 1000;
     const deltaTime = Math.min(rawDelta, 0.05);
 
     building.elevator.update(deltaTime);
     updateTimeline(building.elevator);
+    updateQueueDisplay(building.elevator);
     building.elevator.resize();
     camera.update();
     drawFrame(camera);
@@ -642,6 +712,8 @@ async function init() {
 
             document.getElementById("timeline").classList.add("visible");
             positionTimeline(building, camera);
+
+            document.getElementById("queue-display").classList.add("visible");
         }, {once: true});
     });
 
