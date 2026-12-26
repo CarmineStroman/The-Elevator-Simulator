@@ -5,6 +5,7 @@ const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
 const shapes = [];
 const floorControls = [];
+const timelineTicks = [];
 const ElevatorState = Object.freeze({
     IDLE: "idle",
     MOVING: "moving",
@@ -397,6 +398,7 @@ function resizeCanvas() {
         camera.y = target.y;
         camera.zoom = target.zoom;
         positionFloorButtons(building, camera);
+        positionTimeline(building, camera);
     }
 
     drawFrame(camera);
@@ -528,11 +530,67 @@ function positionFloorButtons(building, camera) {
     });
 }
 
+function createTimeline(building) {
+    const track = document.getElementById("timeline-track");
+    const maxFloor = building.elevatorWindows.length - 1;
+    timelineTicks.length = 0;
+
+    building.elevatorWindows.forEach((_, floor) => {
+        const tick = document.createElement("div");
+        tick.className = "timeline-tick";
+        tick.dataset.floor = floor;
+
+        // Format top floor at top (0%) and bottom floor at the bottom (100%)
+        tick.style.top = `${(1 - floor / maxFloor) * 100}%`;
+
+        const line = document.createElement("span");
+        line.className = "timeline-tick-line";
+
+        const label = document.createElement("span");
+        label.textContent = floor + 1;
+
+        tick.append(line, label);
+        track.appendChild(tick);
+        timelineTicks.push(tick);
+    });
+}
+
+function positionTimeline(building, camera) {
+    const windows = building.elevatorWindows;
+    const firstWindow = windows[0];
+    const lastWindow = windows[windows.length - 1];
+
+    // Offset timeline right enough to clear the floor buttons
+    const worldX = firstWindow.xpos + firstWindow.width + firstWindow.width * 2.2;
+    const bottomScreen = worldToScreen(worldX, firstWindow.ypos + firstWindow.height / 2, camera);
+    const topScreen = worldToScreen(worldX, lastWindow.ypos + lastWindow.height / 2, camera);
+
+    const track = document.getElementById("timeline-track");
+    track.style.left = `${bottomScreen.x}px`;
+    track.style.top = `${topScreen.y}px`;
+    track.style.height = `${bottomScreen.y - topScreen.y}px`;
+}
+
+function updateTimeline(elevator) {
+    const marker = document.getElementById("timeline-marker");
+    const maxFloor = elevator.elevatorWindows.length - 1;
+
+    const percentFromTop = (1 - elevator.position / maxFloor) * 100;
+    marker.style.top = `${percentFromTop}%`;
+
+    const queuedFloors = new Set(elevator.queue.map((req) => req.floor));
+    timelineTicks.forEach((tick, floor) => {
+        tick.classList.toggle("is-target", floor === elevator.targetFloor);
+        tick.classList.toggle("is-queued", queuedFloors.has(floor));
+    });
+}
+
 function simLoop(now, lastTime=now) {
     const rawDelta = (now - lastTime) / 1000;
     const deltaTime = Math.min(rawDelta, 0.05);
 
     building.elevator.update(deltaTime);
+    updateTimeline(building.elevator);
     building.elevator.resize();
     camera.update();
     drawFrame(camera);
@@ -546,6 +604,7 @@ async function init() {
     building.build(background.ground);
     shapes.push(background, building);
     createFloorButtons(building);
+    createTimeline(building);
 
     window.addEventListener("resize", resizeCanvas);
     startBtn.addEventListener("click", () => {
@@ -568,6 +627,9 @@ async function init() {
             const floorButtonContainer = document.getElementById("floor-buttons");
             floorButtonContainer.classList.add("visible");
             positionFloorButtons(building, camera);
+
+            document.getElementById("timeline").classList.add("visible");
+            positionTimeline(building, camera);
         }, {once: true});
     });
 
