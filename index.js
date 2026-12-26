@@ -5,6 +5,11 @@ const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
 const shapes = [];
 const floorControls = [];
+const ElevatorState = Object.freeze({
+    IDLE: "idle",
+    OPENING: "opening",
+    CLOSING: "closing",
+});
 
 class Camera {
     x = 0;
@@ -80,8 +85,12 @@ class Elevator {
         // Indicate door closed with 0 and open with 1
         this.doorOpenProgress = 0;
 
+        this.queue = [];
         this.elevatorWindows = elevatorWindows;
         this.currentFloor = 0;
+        this.state = ElevatorState.IDLE;
+        this.targetFloor = null;
+        this.doorSpeed = 0.6;
         this.opening = new Rectangle("#4A5058", () => {
             const window = this.elevatorWindows[this.currentFloor];
             const openWidth = window.width * this.doorOpenProgress;
@@ -92,6 +101,43 @@ class Elevator {
                 height: window.height
             };
         });
+    }
+
+    update(deltaTime) {
+        if (this.state === "idle") {
+            if (this.queue.length === 0)
+                return;
+
+            // Pull the oldest request off the front
+            const nextRequest = this.queue.shift();
+            this.targetFloor = nextRequest.floor;
+            this.currentFloor = this.targetFloor;
+            this.state = ElevatorState.OPENING;
+            return;
+        }
+
+        if (this.state === "opening") {
+            this.doorOpenProgress += this.doorSpeed * deltaTime;
+            if (this.doorOpenProgress >= 1) {
+                this.state = ElevatorState.CLOSING;
+                this.doorOpenProgress = 1;
+            }
+            return;
+        }
+        if (this.state === "closing") {
+            this.doorOpenProgress -= this.doorSpeed * deltaTime;
+            if (this.doorOpenProgress <= 0) {
+                this.state = ElevatorState.IDLE;
+                this.doorOpenProgress = 0;
+                this.targetFloor = null;
+            }
+            return;
+        }
+    }
+
+    addRequest(floor, direction) {
+        this.queue.push({ floor, direction });
+        console.log("Queue:", this.queue);
     }
 
     resize() {
@@ -426,7 +472,7 @@ function createFloorButtons(building) {
         if (directionBtn) {
             const floor = Number(directionBtn.dataset.floor);
             const direction = directionBtn.dataset.direction;
-            console.log(`Floor ${floor + 1}: ${direction.toUpperCase()}`);
+            building.elevator.addRequest(floor, direction);
             closeAllPopups();
             return;
         }
@@ -460,6 +506,18 @@ function positionFloorButtons(building, camera) {
     });
 }
 
+function simLoop(now, lastTime=now) {
+    const rawDelta = (now - lastTime) / 1000;
+    const deltaTime = Math.min(rawDelta, 0.05);
+
+    building.elevator.update(deltaTime);
+    building.elevator.resize();
+    camera.update();
+    drawFrame(camera);
+
+    requestAnimationFrame((nextTime) => simLoop(nextTime, now));
+}
+
 async function init() {
     // Create background
     background.build();
@@ -491,28 +549,7 @@ async function init() {
         }, {once: true});
     });
 
-    // Temporary elevator demo (DELETE LATER)
-    let opening = true;
-
-    function runElevatorLoop() {
-        building.elevator.doorOpenProgress += opening ? 0.01 : -0.01;
-
-        if (building.elevator.doorOpenProgress >= 1) {
-            building.elevator.doorOpenProgress = 1;
-            opening = false;
-        } else if (building.elevator.doorOpenProgress <= 0) {
-            building.elevator.doorOpenProgress = 0;
-            opening = true;
-            building.elevator.currentFloor = (building.elevator.currentFloor + 1) % building.elevator.elevatorWindows.length;
-        }
-
-        building.elevator.resize();
-        camera.update();
-        drawFrame(camera);
-        requestAnimationFrame(runElevatorLoop);
-    }
-
-    runElevatorLoop();
+    requestAnimationFrame(simLoop);
 }
 
 init();
