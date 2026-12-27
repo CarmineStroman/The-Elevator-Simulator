@@ -15,12 +15,29 @@
             <canvas id="canvas">
                 <p>Display of elevator simulator building interface.</p>
             </canvas>
+            <div id="settings-overlay" aria-hidden="true">
+                <div id="settings-modal">
+                    <h2>SETTINGS</h2>
+
+                    <div class="settings-body">
+                        <div class="settings-row">
+                            <label for="algorithm-select">ALGORITHM</label>
+                            <select id="algorithm-select">
+                                <option value="fifo">QUEUE (FIFO)</option>
+                                <option value="scan">SCAN</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="save-btn">SAVE</button>
+                </div>
+            </div>
             <div id="start-menu" class="start-menu">
                 <div class="start-title-group">
                     <h4 class="start-title">THE</h4>
                     <h1 class="start-title">ELEVATOR SIMULATOR</h1>
                 </div>
                 <button id="start-btn" class="start-btn">START</button>
+                <button id="settings-btn">SETTINGS</button>
             </div>
             <div id="floor-buttons"></div>
             <div id="timeline">

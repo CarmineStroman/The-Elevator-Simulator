@@ -161,6 +161,45 @@ canvas {
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
+.panel-alarm-btn {
+  background: #a81c1c;
+  border-color: #ff7b7b;
+  color: #fff5f5;
+  font-size: 0.68em;
+  letter-spacing: 0.06em;
+}
+.panel-floor-badge {
+  width: 100%;
+  height: 2.8em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.35em;
+  border: 0.1em solid #4c5560;
+  background: #0d1013;
+  color: #ffcf40;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.settings-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 24px;
+  overflow-y: auto;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
 
 #floor-buttons {
   position: absolute;
@@ -220,26 +259,78 @@ canvas {
     opacity 0.2s ease,
     transform 0.2s ease;
 }
-.panel-alarm-btn {
-  background: #a81c1c;
-  border-color: #ff7b7b;
-  color: #fff5f5;
-  font-size: 0.68em;
-  letter-spacing: 0.06em;
+#settings-btn {
+  position: absolute;
+  bottom: 4vh;
+  right: 4vw;
+  padding: 0.6em 1.2em;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(14px, 1.8vh, 20px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #fff7b3;
+  background: rgba(20, 24, 30, 0.75);
+  border: 2px solid rgba(255, 207, 64, 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
-.panel-floor-badge {
-  width: 100%;
-  height: 2.8em;
+#settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.35em;
-  border: 0.1em solid #4c5560;
-  background: #0d1013;
-  color: #ffcf40;
-  font-size: 0.72em;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.75s ease;
+}
+#settings-modal {
+  width: min(720px, 84vw);
+  height: min(460px, 72vh);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 3vh, 36px);
+  font-family: "Chakra Petch", sans-serif;
+  color: #f4f6f8;
+  background: rgba(18, 22, 28, 0.94);
+  border: 2px solid rgba(255, 207, 64, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+#algorithm-select {
+  padding: 0.5em 0.9em;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(14px, 1.8vh, 17px);
+  color: #f4f6f8;
+  background: #1c222b;
+  border: 1px solid rgba(255, 207, 64, 0.5);
+  border-radius: 6px;
+  cursor: pointer;
+}
+#save-btn {
+  align-self: flex-end;
+  margin-top: 16px;
+  padding: 0.6em 1.8em;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(14px, 2vh, 18px);
   font-weight: 700;
   letter-spacing: 0.08em;
+  color: #2b1800;
+  background: #ffcf40;
+  border: 2px solid #fff7b3;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.15s ease;
 }
 
 h1.start-title {
@@ -292,6 +383,13 @@ h4.start-title {
   pointer-events: auto;
   transform: translate(-50%, -50%) scale(1);
 }
+#settings-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+#canvas.is-blurred {
+  filter: blur(8px);
+}
 .direction-popup.open {
   opacity: 1;
   pointer-events: auto;
@@ -316,6 +414,17 @@ h4.start-title {
 }
 .panel-alarm-btn.flashing {
   animation: alarm-flash 1s ease-in-out infinite;
+}
+
+#settings-modal h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vh, 30px);
+  letter-spacing: 0.1em;
+  color: #ffcf40;
+}
+.settings-row label {
+  font-size: clamp(14px, 1.9vh, 18px);
+  letter-spacing: 0.06em;
 }
 
 button:hover {
@@ -356,6 +465,23 @@ button:hover {
   border-color: #ffd0d0;
   color: #ffffff;
   box-shadow: 0 0 0.8em rgba(255, 68, 68, 0.6);
+}
+#settings-btn:hover {
+  background: #ffcf40;
+  color: #2b1800;
+  border-color: #fff7b3;
+  box-shadow: 0 0 16px rgba(255, 207, 64, 0.6);
+}
+#algorithm-select:focus {
+  outline: none;
+  border-color: #fff7b3;
+  box-shadow: 0 0 10px rgba(255, 207, 64, 0.4);
+}
+#save-btn:hover {
+  box-shadow: 0 0 18px rgba(255, 207, 64, 0.75);
+}
+#save-btn:active {
+  transform: translateY(1px);
 }
 
 .direction-btn[data-direction="up"] {

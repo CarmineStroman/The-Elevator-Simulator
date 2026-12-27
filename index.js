@@ -1,5 +1,9 @@
 const canvas = document.getElementById("canvas");
 const startBtn = document.getElementById("start-btn");
+const settingsBtn = document.getElementById("settings-btn");
+const settingsOverlay = document.getElementById("settings-overlay");
+const saveBtn = document.getElementById("save-btn");
+const algorithmSelect = document.getElementById("algorithm-select");
 const width = (canvas.width = window.innerWidth);
 const height = (canvas.height = window.innerHeight);
 const ctx = canvas.getContext("2d");
@@ -101,6 +105,7 @@ class Elevator {
         this.targetDirection = null;
         this.pendingDestination = null;
         this.activeRequest = null;
+        this.algorithm = "fifo";
 
         // Continuous floor position (e.g. 2.4 = between floors 3 and 4)
         this.position = 0;
@@ -125,8 +130,10 @@ class Elevator {
                 if (this.queue.length === 0)
                 return;
 
-                // Pull the oldest request off the front
-                const nextRequest = this.queue.shift();
+                const nextRequest = this.getNextRequest();
+                if (!nextRequest)
+                    return;
+
                 this.activeRequest = nextRequest;
                 this.targetFloor = nextRequest.floor;
                 this.targetDirection = nextRequest.direction;
@@ -190,6 +197,19 @@ class Elevator {
         const request = { floor, direction, destination };
         this.queue.push(request);
         return request;
+    }
+
+    getNextRequest() {
+        if (this.queue.length === 0)
+            return null;
+
+        switch (this.algorithm) {
+            case "fifo":
+            case "scan":
+                // TODO: Implement SCAN selection here and return the chosen request
+            default:
+                return this.queue.shift();
+        }
     }
 
     setDestination(request, destination) {
@@ -523,6 +543,19 @@ function closeElevatorPanel() {
     pendingRequest = null;
 }
 
+function openSettings() {
+    algorithmSelect.value = building.elevator.algorithm;
+    canvas.classList.add("is-blurred");
+    settingsOverlay.classList.add("visible");
+    settingsOverlay.setAttribute("aria-hidden", false);
+}
+
+function closeSettings() {
+    canvas.classList.remove("is-blurred");
+    settingsOverlay.classList.remove("visible");
+    settingsOverlay.setAttribute("aria-hidden", "true");
+}
+
 function createDirectionButton(floor, direction) {
     const isUp = direction === "up"
     const btn = document.createElement("button");
@@ -793,6 +826,13 @@ async function init() {
     document.addEventListener("click", (event) => {
         if (!event.target.closest("#elevator-panel") && !event.target.closest(".direction-btn"))
             closeElevatorPanel();
+    });
+
+    settingsBtn.addEventListener("click", openSettings);
+    saveBtn.addEventListener("click", () => {
+        building.elevator.algorithm = algorithmSelect.value;
+        console.log("Algorithm set to:", building.elevator.algorithm);
+        closeSettings();
     });
 
     requestAnimationFrame(simLoop);
