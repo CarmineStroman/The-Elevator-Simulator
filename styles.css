@@ -277,7 +277,8 @@ canvas {
     background 0.25s ease,
     color 0.25s ease,
     border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    box-shadow 0.25s ease,
+    opacity 1.0s ease;
 }
 #settings-overlay {
   position: fixed;
@@ -389,6 +390,10 @@ h4.start-title {
 }
 #canvas.is-blurred {
   filter: blur(8px);
+}
+#settings-btn.exiting {
+  opacity: 0;
+  pointer-events: none;
 }
 .direction-popup.open {
   opacity: 1;

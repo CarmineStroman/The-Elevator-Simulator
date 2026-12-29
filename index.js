@@ -15,7 +15,7 @@ const ElevatorState = Object.freeze({
     MOVING: "moving",
     OPENING: "opening",
     HOLDING: "holding",
-    CLOSING: "closing",
+    CLOSING: "closing"
 });
 let lastQueueKey = null;
 let pendingRequest = null;
@@ -31,6 +31,13 @@ class Camera {
     endCam = null;
     resolveZoom = null;
 
+    /**
+     * Starts a smooth camera transition from its current position and scale to a target state.
+     * The animation is driven each frame by {@link Camera.update}.
+     *
+     * @param {{ x: number, y: number, zoom: number }} endCam - Target camera state.
+     * @returns {Promise<void>} Resolves once the zoom animation reaches completion.
+     */
     startZoom(endCam) {
         this.startCam = { x: this.x, y: this.y, zoom: this.zoom };
         this.endCam = endCam;
@@ -39,13 +46,26 @@ class Camera {
 
         return new Promise((resolve) => {
             this.resolveZoom = resolve;
-        })
+        });
     }
 
+    /**
+     * Linearly interpolates between two values.
+     *
+     * @param {number} start - The starting value (returned when t = 0).
+     * @param {number} end - The target value (returned when t = 1).
+     * @param {number} t - The normalized progress (typically 0 to 1).
+     * @returns {number} The interpolated value between start and end at progress t.
+     */
     lerp(start, end, t) {
         return start + (end - start) * t;
     }
 
+    /**
+     * Advances the active camera zoom transition by one frame.
+     * Does nothing when no zoom is in progress, and resolves the promise
+     * from {@link Camera.startZoom} once complete.
+     */
     update() {
         if (!this.isZooming)
             return;
@@ -57,7 +77,7 @@ class Camera {
         this.y = this.lerp(this.startCam.y, this.endCam.y, t);
         this.zoom = this.lerp(this.startCam.zoom, this.endCam.zoom, t);
 
-        if(this.zoomProgress === 1) {
+        if (this.zoomProgress === 1) {
             this.isZooming = false;
             if (this.resolveZoom) {
                 const resolve = this.resolveZoom;
@@ -75,6 +95,9 @@ class Rectangle {
         this.resize();
     }
 
+    /**
+     * Recomputes this rectangle's position and size from its bounds callback.
+     */
     resize() {
         const bounds = this.getBounds();
         this.xpos = bounds.xpos;
@@ -83,6 +106,11 @@ class Rectangle {
         this.height = bounds.height;
     }
 
+    /**
+     * Draws this rectangle onto the given 2D canvas context.
+     *
+     * @param {CanvasRenderingContext2D} context - The canvas rendering context to draw on.
+     */
     draw(context) {
         context.fillStyle = this.color;
         context.fillRect(this.xpos, this.ypos, this.width, this.height);
@@ -124,11 +152,19 @@ class Elevator {
         });
     }
 
+    /**
+     * Advances the elevator state machine by one simulation step.
+     *
+     * Pulls queued requests when idle, moves toward the target floor, and cycles
+     * the doors through opening, holding, and closing.
+     *
+     * @param {number} deltaTime - Elapsed time since the previous frame, in seconds.
+     */
     update(deltaTime) {
         switch (this.state) {
             case ElevatorState.IDLE:
                 if (this.queue.length === 0)
-                return;
+                    return;
 
                 const nextRequest = this.getNextRequest();
                 if (!nextRequest)
@@ -193,12 +229,25 @@ class Elevator {
         }
     }
 
+    /**
+     * Adds a new pickup request to the elevator queue.
+     *
+     * @param {number} floor - Zero-based floor index where the request was made.
+     * @param {"up" | "down"} direction - Requested travel direction.
+     * @param {number | null} [destination=null] - Optional zero-based destination floor index.
+     * @returns {{ floor: number, direction: "up" | "down", destination: number | null }} The queued request object.
+     */
     addRequest(floor, direction, destination=null) {
         const request = { floor, direction, destination };
         this.queue.push(request);
         return request;
     }
 
+    /**
+     * Removes and returns the next request from the queue based on the active algorithm.
+     *
+     * @returns {{ floor: number, direction: "up" | "down", destination: number | null } | null} The next request, or null if the queue is empty.
+     */
     getNextRequest() {
         if (this.queue.length === 0)
             return null;
@@ -212,6 +261,15 @@ class Elevator {
         }
     }
 
+    /**
+     * Assigns a destination floor to an existing pickup request.
+     *
+     * Updates the active trip if the request is in progress, attaches it if the
+     * request is still queued, or queues a new trip if the request has already completed.
+     *
+     * @param {{ floor: number, direction: "up" | "down", destination: number | null }} request - The pickup request to update.
+     * @param {number} destination - Zero-based destination floor index.
+     */
     setDestination(request, destination) {
         if (this.activeRequest === request && this.state !== ElevatorState.IDLE) {
             this.pendingDestination = destination;
@@ -236,10 +294,18 @@ class Elevator {
         this.addRequest(destination, direction, null);
     }
 
+    /**
+     * Recomputes the elevator door opening bounds after a layout change.
+     */
     resize() {
         this.opening.resize();
     }
 
+    /**
+     * Draws the elevator door opening onto the given 2D canvas context.
+     *
+     * @param {CanvasRenderingContext2D} context - The canvas rendering context to draw on.
+     */
     draw(context) {
         this.opening.draw(context);
     }
@@ -252,16 +318,24 @@ class Door {
         this.windows = windows;
     }
 
+    /**
+     * Recomputes the bounds of the door frame, windows, and handles.
+     */
     resize() {
         this.doorFrame.resize();
         for (const handle of this.handles) {
             handle.resize();
         }
-        for (const win of this.windows) {
-            win.resize();
+        for (const window of this.windows) {
+            window.resize();
         }
     }
 
+    /**
+     * Draws the door frame, windows, and handles in back-to-front order.
+     *
+     * @param {CanvasRenderingContext2D} context - The canvas rendering context to draw on.
+     */
     draw(context) {
         this.doorFrame.draw(context);
         for (const window of this.windows) {
@@ -277,6 +351,9 @@ class Background {
     ground = null;
     layer = 0;
 
+    /**
+     * Sets the canvas background color and creates the ground rectangle.
+     */
     build() {
         // Create background
         canvas.style.background = "black";
@@ -288,10 +365,18 @@ class Background {
         }));
     }
 
+    /**
+     * Recomputes the ground rectangle's bounds after a layout change.
+     */
     resize() {
         this.ground.resize();
     }
 
+    /**
+     * Draws the ground rectangle onto the given 2D canvas context.
+     *
+     * @param {CanvasRenderingContext2D} context - The canvas rendering context to draw on.
+     */
     draw(context) {
         this.ground.draw(context);
     }
@@ -307,6 +392,11 @@ class Building {
     floors = 6;
     layer = 2;
 
+    /**
+     * Constructs the building frame, lobby door, floor windows, and elevator.
+     *
+     * @param {Rectangle} ground - Ground rectangle used to anchor the building's base.
+     */
     build(ground) {
         this.buildingFrame = new Rectangle("#7B4D3A", () => ({
             xpos: canvas.width / 2 - (canvas.width / 6) / 2,
@@ -400,7 +490,7 @@ class Building {
             if (isElevator) {
                 this.elevatorWindows.push(window);
             } else {
-                this.roomWindows.push(window)
+                this.roomWindows.push(window);
             }
         }
 
@@ -408,6 +498,14 @@ class Building {
         this.elevator = new Elevator(this.elevatorWindows);
     }
 
+    /**
+     * Computes and stores the world y-coordinate for each floor boundary.
+     *
+     * Index 0 is the top of the lobby door frame, and each subsequent index steps
+     * upward to the top of the building frame in equal increments.
+     *
+     * @param {number} floorCount - Number of upper floors above the lobby.
+     */
     getFloorHeights(floorCount) {
         this.floorHeights = [];
 
@@ -423,6 +521,9 @@ class Building {
         }
     }
 
+    /**
+     * Recomputes the floor boundaries and bounds of all building components in dependency order.
+     */
     resize() {
         this.buildingFrame.resize();
         this.door.resize();
@@ -437,6 +538,11 @@ class Building {
         this.elevator.resize();
     }
 
+    /**
+     * Draws the building frame, lobby door, windows, door seams, and elevator in back-to-front order.
+     *
+     * @param {CanvasRenderingContext2D} context - The canvas rendering context to draw on.
+     */
     draw(context) {
         this.buildingFrame.draw(context);
         this.door.draw(context);
@@ -450,7 +556,7 @@ class Building {
             // Draw center door seam
             const seamWidth = window.width * 0.01;
             context.fillStyle = "black";
-            context.fillRect(window.xpos + (window.width - seamWidth) / 2, window.ypos, seamWidth,  window.height);
+            context.fillRect(window.xpos + (window.width - seamWidth) / 2, window.ypos, seamWidth, window.height);
         }
         this.elevator.draw(context);
     }
@@ -460,6 +566,12 @@ const camera = new Camera();
 const background = new Background();
 const building = new Building();
 
+/**
+ * Resizes the canvas to match the viewport and updates the scene layout and camera.
+ *
+ * Updates the zoom target if a transition is in progress, snaps the camera and
+ * repositions simulation overlays if already in sim view, then redraws the frame.
+ */
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -482,6 +594,11 @@ function resizeCanvas() {
     drawFrame(camera);
 }
 
+/**
+ * Clears the canvas and draws all scene shapes transformed by the given camera.
+ *
+ * @param {Camera} camera - Camera defining the view offset and zoom level.
+ */
 function drawFrame(camera) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -496,6 +613,14 @@ function drawFrame(camera) {
     ctx.restore();
 }
 
+/**
+ * Computes the camera state for simulation view, framing the building vertically
+ * from slightly above the roof to the ground with the elevator shaft anchored near the left edge.
+ *
+ * @param {Building} building - Building instance providing the frame and elevator window bounds.
+ * @param {Background} background - Background instance providing the ground boundary.
+ * @returns {{ x: number, y: number, zoom: number }} Target camera state for simulation view.
+ */
 function getSimCamera(building, background) {
     const frame = building.buildingFrame;
     const ground = background.ground;
@@ -515,6 +640,14 @@ function getSimCamera(building, background) {
     };
 }
 
+/**
+ * Converts world-space coordinates to screen-space pixel coordinates.
+ *
+ * @param {number} worldX - X coordinate in world space.
+ * @param {number} worldY - Y coordinate in world space.
+ * @param {Camera} camera - Camera defining the current offset and zoom level.
+ * @returns {{ x: number, y: number }} Corresponding coordinates in screen space.
+ */
 function worldToScreen(worldX, worldY, camera) {
     return {
         x: worldX * camera.zoom + camera.x,
@@ -522,20 +655,31 @@ function worldToScreen(worldX, worldY, camera) {
     };
 }
 
+/**
+ * Closes all floor direction popups.
+ */
 function closeAllPopups() {
     for (const control of floorControls) {
         control.querySelector(".direction-popup").classList.remove("open");
     }
 }
 
+/**
+ * Opens the elevator control panel and updates its floor badge.
+ *
+ * @param {number} floor - Zero-based floor index used to display the 1-based floor label.
+ */
 function openElevatorPanel(floor) {
     const panel = document.getElementById("elevator-panel");
     const badge = document.getElementById("panel-floor-badge");
     badge.textContent = `FLOOR ${floor + 1}`;
     panel.classList.add("visible");
-    panel.setAttribute("aria-hidden", false);
+    panel.setAttribute("aria-hidden", "false");
 }
 
+/**
+ * Closes the elevator control panel and clears the pending request reference.
+ */
 function closeElevatorPanel() {
     const panel = document.getElementById("elevator-panel");
     panel.classList.remove("visible");
@@ -543,30 +687,51 @@ function closeElevatorPanel() {
     pendingRequest = null;
 }
 
+/**
+ * Syncs the algorithm selector with the elevator's current algorithm, blurs the canvas, and opens the settings overlay.
+ */
 function openSettings() {
     algorithmSelect.value = building.elevator.algorithm;
     canvas.classList.add("is-blurred");
     settingsOverlay.classList.add("visible");
-    settingsOverlay.setAttribute("aria-hidden", false);
+    settingsOverlay.setAttribute("aria-hidden", "false");
 }
 
+/**
+ * Removes the canvas blur and closes the settings overlay.
+ */
 function closeSettings() {
     canvas.classList.remove("is-blurred");
     settingsOverlay.classList.remove("visible");
     settingsOverlay.setAttribute("aria-hidden", "true");
 }
 
+/**
+ * Creates a direction call button for a specific floor.
+ *
+ * @param {number} floor - Zero-based floor index the button calls the elevator to.
+ * @param {"up" | "down"} direction - Direction associated with the call request.
+ * @returns {HTMLButtonElement} Configured button element for the direction popup.
+ */
 function createDirectionButton(floor, direction) {
-    const isUp = direction === "up"
+    const isUp = direction === "up";
     const btn = document.createElement("button");
     btn.className = "direction-btn";
     btn.textContent = isUp ? "▲" : "▼";
     btn.dataset.floor = floor;
     btn.dataset.direction = direction;
-    btn.setAttribute("aria-label",  `Call elevator ${direction} from floor ${floor + 1}`);
+    btn.setAttribute("aria-label", `Call elevator ${direction} from floor ${floor + 1}`);
     return btn;
 }
 
+/**
+ * Builds the floor call buttons and direction popups for each floor and wires up their click listeners.
+ *
+ * Replaces any existing controls in the container and resets {@link floorControls}. Clicking a direction
+ * button queues a pickup request, updates {@link pendingRequest}, and opens the elevator panel.
+ *
+ * @param {Building} building - Building instance providing the floor count and elevator request queue.
+ */
 function createFloorButtons(building) {
     const container = document.getElementById("floor-buttons");
     container.innerHTML = "";
@@ -588,15 +753,14 @@ function createFloorButtons(building) {
 
         if (floor < lastFloor)
             popup.appendChild(createDirectionButton(floor, "up"));
-        if (floor > 0) {
+        if (floor > 0)
             popup.appendChild(createDirectionButton(floor, "down"));
-        }
         control.append(floorBtn, popup);
         container.appendChild(control);
         floorControls.push(control);
     });
 
-    // Single delegated listener for all flor and direction buttons
+    // Single delegated listener for all floor and direction buttons
     container.addEventListener("click", (event) => {
         const directionBtn = event.target.closest(".direction-btn");
         if (directionBtn) {
@@ -618,13 +782,21 @@ function createFloorButtons(building) {
         }
     });
 
-    // Close popup when clickingoutside of floor button
+    // Close popup when clicking outside of floor button
     document.addEventListener("click", (event) => {
         if (!event.target.closest(".floor-control"))
             closeAllPopups();
     });
 }
 
+/**
+ * Positions each floor's call button control beside its elevator window in screen space.
+ *
+ * Updates the matching {@link floorControls} element's position based on the current camera view.
+ *
+ * @param {Building} building - Building instance providing elevator window positions.
+ * @param {Camera} camera - Active camera used to convert world coordinates to screen pixels.
+ */
 function positionFloorButtons(building, camera) {
     building.elevatorWindows.forEach((window, floor) => {
         const control = floorControls[floor];
@@ -637,6 +809,13 @@ function positionFloorButtons(building, camera) {
     });
 }
 
+/**
+ * Creates floor tick markers along the timeline track, ordered from bottom floor to top.
+ *
+ * Resets and repopulates {@link timelineTicks} to match the building's floors.
+ *
+ * @param {Building} building - Building instance providing the floor count.
+ */
 function createTimeline(building) {
     const track = document.getElementById("timeline-track");
     const maxFloor = building.elevatorWindows.length - 1;
@@ -662,6 +841,12 @@ function createTimeline(building) {
     });
 }
 
+/**
+ * Aligns the timeline track vertically to span from the top floor window to the bottom floor window.
+ *
+ * @param {Building} building - Building instance providing elevator window positions.
+ * @param {Camera} camera - Active camera used to convert world coordinates to screen pixels.
+ */
 function positionTimeline(building, camera) {
     const windows = building.elevatorWindows;
     const firstWindow = windows[0];
@@ -676,6 +861,14 @@ function positionTimeline(building, camera) {
     track.style.height = `${bottomScreen.y - topScreen.y}px`;
 }
 
+/**
+ * Syncs the timeline marker position and updates target and queued highlights on the floor ticks.
+ *
+ * Moves the marker based on the elevator's current position and toggles state classes on
+ * {@link timelineTicks} for the active target and queued floors.
+ *
+ * @param {Elevator} elevator - Elevator instance providing position, target floor, and request queue.
+ */
 function updateTimeline(elevator) {
     const marker = document.getElementById("timeline-marker");
     const maxFloor = elevator.elevatorWindows.length - 1;
@@ -690,6 +883,14 @@ function updateTimeline(elevator) {
     });
 }
 
+/**
+ * Re-renders the current target and queued request displays when the elevator's state or visible cap changes.
+ *
+ * Skips DOM updates when the serialized state matches {@link lastQueueKey}, otherwise updates it and
+ * limits the queue list display based on viewport width.
+ *
+ * @param {Elevator} elevator - Elevator instance providing the active target and request queue.
+ */
 function updateQueueDisplay(elevator) {
     // Adjust number of displayed requests queued based on window size
     const maxVisible = window.innerWidth < 1050 ? 3 : 10;
@@ -755,6 +956,14 @@ function updateQueueDisplay(elevator) {
     }
 }
 
+/**
+ * Advances the simulation by one animation frame and schedules the next frame.
+ *
+ * Clamps elapsed frame time to 0.05s to prevent large movement jumps after tab switches or stalls.
+ *
+ * @param {number} now - Current high-resolution timestamp in milliseconds from `requestAnimationFrame`.
+ * @param {number} [lastTime=now] - Previous frame's timestamp in milliseconds.
+ */
 function simLoop(now, lastTime=now) {
     const rawDelta = (now - lastTime) / 1000;
     const deltaTime = Math.min(rawDelta, 0.05);
@@ -769,6 +978,9 @@ function simLoop(now, lastTime=now) {
     requestAnimationFrame((nextTime) => simLoop(nextTime, now));
 }
 
+/**
+ * Initializes the elevator simulator scene, UI controls, and event listeners, then starts the animation loop.
+ */
 async function init() {
     // Create background
     background.build();
@@ -782,6 +994,7 @@ async function init() {
         const title = document.getElementsByClassName("start-title");
 
         startBtn.classList.add("exiting");
+        settingsBtn.classList.add("exiting");
         for (const line of title) {
             line.classList.add("exiting");
         }
@@ -803,7 +1016,7 @@ async function init() {
             positionTimeline(building, camera);
 
             document.getElementById("queue-display").classList.add("visible");
-        }, {once: true});
+        }, { once: true });
     });
 
     const elevatorPanel = document.getElementById("elevator-panel");
